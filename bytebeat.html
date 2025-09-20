@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Plugg's Bytebeat Player</title>
+<style>
+body {
+  font-family: "monospace", Helvetica, Arial, sans-serif;
+  font-weight: 300;
+  letter-spacing: 0.5px;
+  background: #000;
+  color: #fff;
+  text-align: center;
+  margin: 0;
+  min-height: 100vh;
+  overflow: auto;
+  position: relative;
+  transition: background 0.05s linear;
+}
+
+#shortcuts {
+  font-size: 14px;
+  color: #aaa;
+  margin: 5px 0 15px 0;
+}
+
+h1 {
+  letter-spacing: 1px;
+  font-weight: 300;
+  font-size: 2.5em;
+  margin: 10px 0 20px 0;
+  color: #fff;
+  text-shadow: 0 0 6px #000;
+}
+
+textarea, select, input[type=range], button, p, label, span {
+  font-family: "monospace", Helvetica, Arial, sans-serif;
+  font-weight: 300;
+  letter-spacing: 0.5px;
+}
+
+textarea, select, input[type=range] {
+  width: 90%;
+  background: #000;
+  color: #fff;
+  border: 1px solid #fff;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+textarea { height: 100px; }
+
+button {
+  padding: 10px 20px;
+  font-size: 16px;
+  background: #fff;
+  color: #000;
+  border: none;
+  cursor: pointer;
+  border-radius: 5px;
+  box-shadow: 0 0 10px #fff;
+  transition: box-shadow 0.2s ease, transform 0.2s ease, background 0.2s ease;
+}
+button:hover { transform: scale(1.05); box-shadow: 0 0 15px #fff; }
+
+#controls, #extraControls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 8px;
+  margin-bottom: 15px;
+}
+
+#controls button, #extraControls button {
+  flex: 0 0 auto;
+  min-width: 100px;
+}
+
+#confettiBtn {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  border-radius: 50%;
+  padding: 20px;
+  font-size: 24px;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  z-index: 1000;
+  animation: rainbowGlow 3s linear infinite;
+  box-shadow: 0 0 15px #fff;
+}
+@keyframes rainbowGlow {
+  0% { background: red; box-shadow: 0 0 20px red; }
+  14% { background: orange; box-shadow: 0 0 20px orange; }
+  28% { background: yellow; box-shadow: 0 0 20px yellow; }
+  42% { background: green; box-shadow: 0 0 20px green; }
+  57% { background: blue; box-shadow: 0 0 20px blue; }
+  71% { background: indigo; box-shadow: 0 0 20px indigo; }
+  85% { background: violet; box-shadow: 0 0 20px violet; }
+  100% { background: red; box-shadow: 0 0 20px red; }
+}
+
+#topoCanvas { position: fixed; top:0; left:0; width:100%; height:100%; opacity:0.24; z-index:0; pointer-events:none; }
+
+#scope {
+  width: 90%;
+  height: 200px;
+  background: transparent;
+  border: 2px solid #fff;
+  margin:20px auto;
+  display:block;
+  box-shadow:0 0 15px #fff;
+  transform-origin:center top;
+  animation:swing 4s ease-in-out infinite alternate;
+  position:relative;
+  z-index:2;
+}
+@keyframes swing { 0% { transform: rotate(-2deg); } 100% { transform: rotate(2deg); } }
+
+#rateLabel { margin-top:5px; display:block; color:#fff; }
+
+.particles-wrapper { position: fixed; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none; z-index:1; }
+.clone1 { transform: translateX(100%); }
+.clone2 { transform: translateX(200%); }
+.clone3 { transform: translateX(300%); }
+.clone4 { transform: translateX(400%); }
+
+.particle { position: absolute; width: 2px; height: 2px; background: white; border-radius: 50%; animation: floatUp linear infinite; }
+@keyframes floatUp { 0% { transform: translateY(100vh); opacity:0.8; } 50% { opacity:0.4; } 100% { transform: translateY(-10px); opacity:0; } }
+
+html, body {
+  overflow-x: auto;
+  overflow-y: auto;
+}
+</style>
+</head>
+<body>
+
+<canvas id="topoCanvas"></canvas>
+
+<div class="particles-wrapper" id="particles0"></div>
+<div class="particles-wrapper clone1" id="particles1"></div>
+<div class="particles-wrapper clone2" id="particles2"></div>
+<div class="particles-wrapper clone3" id="particles3"></div>
+<div class="particles-wrapper clone4" id="particles4"></div>
+
+<p id="shortcuts">Shortcuts: Space = Play/Stop | P = Pause/Resume | ← / → = Change Sample Rate</p>
+
+<h1>Plugg's Bytebeat Player</h1>
+
+<p>Select a preset or write your own formula using <code>t</code>:</p>
+
+<select id="presets" onchange="loadPreset()">
+  <option value="">-- Choose a preset --</option>
+  <option value="t>>4|t>>5">Classic 8-bit buzz</option>
+  <option value="t*(t>>5|t>>8)">Arpeggio</option>
+  <option value="t*5&t>>7">Simple melody</option>
+  <option value="(t*9&t>>4)|(t*5&t>>7)">Melodic glitch</option>
+  <option value="t*(42&t>>10)">42 Melody</option>
+  <option value="(t*(t>>11&t>>8&123&t>>3))">Noise machine</option>
+  <option value="(t>>6|t|t>>(t>>16))">Complex rhythm</option>
+  <option value="2*(t>>5&t)-(t>>5)+t*(t>>14&14)">Salinewin 1</option>
+  <option value="t+(t&t^t>>6)-t*(t>>9&(t%16?2:6)&t>>9)">Salinewin 2</option>
+  <option value="t*((t/2>>10|t%16*t>>8)&8*t>>12&18)|-(t/16)+64">Salinewin 3</option>
+  <option value="t*(t&16384?6:5)*(4-(1&t>>8))>>(3&t>>9)|(t|t*3)>>5">Salinewin 4</option>
+  <option value= "t*((t&4096?t%65536<59392?7:t&7:16)^(1&t>>14))>>(3&-t>>(t&2048?2:10))">Salinewin 5</option>
+  <option value="(t/8)>>(t>>9)*t/((t>>14&3)+4)">Funkee Beet</option>
+  <option value="(t|(t>>9|t>>7))*t&(t>>11|t>>9)">Sawtooths and Stuff</option>
+</select>
+<br>
+<textarea id="formula" placeholder="Enter bytebeat here..."></textarea>
+<br>
+<label for="rate">Sample rate (kHz):</label><br>
+<input type="range" id="rate" min="2" max="44" value="8" step="1" oninput="updateRateLabel()">
+<span id="rateLabel">8 kHz</span>
+<br>
+
+<div id="controls">
+  <button id="playBtn" onclick="start()">▶ Play</button>
+  <button id="pauseBtn" onclick="pauseAudio()">|| Pause</button>
+  <button id="stopBtn" onclick="stop()">■ Stop</button>
+  <button onclick="document.getElementById('fileUpload').click()">↑ Upload</button>
+  <button id="downloadBtn">↓ Download</button>
+</div>
+
+<div id="extraControls">
+  <button onclick="clearFormula()">× Clear</button>
+  <button onclick="copyFormula()">≡ Copy</button>
+  <button onclick="toggleMute()" id="muteBtn">🔇 Mute</button>
+</div>
+
+<input type="file" id="fileUpload" accept=".txt" style="display:none;">
+
+<canvas id="scope"></canvas>
+<button id="confettiBtn">🎉</button>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script>
+let audioCtx, scriptNode, analyser, dataArray, gainNode, t = 0, animationId;
+let currentRate = 8000;
+let paused = false;
+let muted = false;
+
+// Topo Background
+const topoCanvas = document.getElementById('topoCanvas');
+const topoCtx = topoCanvas.getContext('2d');
+function resizeCanvas(){ topoCanvas.width = window.innerWidth; topoCanvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+let topoOffset = 0;
+function drawTopo(){
+  topoCtx.clearRect(0,0,topoCanvas.width, topoCanvas.height);
+  topoCtx.strokeStyle = '#fff'; topoCtx.lineWidth = 1;
+  for(let y=0;y<topoCanvas.height;y+=20){
+    topoCtx.beginPath();
+    for(let x=0;x<topoCanvas.width;x+=1){
+      let offset = Math.sin((x+y+topoOffset)*0.02)*5;
+      topoCtx.lineTo(x, y+offset);
+    }
+    topoCtx.stroke();
+  }
+  topoOffset += 1;
+  requestAnimationFrame(drawTopo);
+}
+drawTopo();
+
+// Particles
+const particleWrappers = [
+  document.getElementById('particles0'),
+  document.getElementById('particles1'),
+  document.getElementById('particles2'),
+  document.getElementById('particles3'),
+  document.getElementById('particles4')
+];
+const particleCount = 100;
+particleWrappers.forEach(wrapper=>{
+  for(let i=0;i<particleCount;i++){
+    const p = document.createElement('div');
+    p.classList.add('particle');
+    p.style.left = Math.random()*100 + '%';
+    p.style.top = Math.random()*100 + '%';
+    p.style.animationDuration = (Math.random()*5+5)+'s';
+    wrapper.appendChild(p);
+  }
+});
+
+// Bytebeat Functions
+function loadPreset(){
+  const d=document.getElementById('presets'), f=document.getElementById('formula');
+  if(d.value){ f.value=d.value; stop(); start(); }
+}
+function updateRateLabel(){
+  const val=parseInt(document.getElementById('rate').value);
+  document.getElementById('rateLabel').textContent=val+" kHz";
+  currentRate = val*1000;
+}
+function start(){
+  if(audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  gainNode = audioCtx.createGain();
+  gainNode.gain.value = muted ? 0 : 1;
+
+  scriptNode = audioCtx.createScriptProcessor(4096,0,1);
+  const formulaText=document.getElementById('formula').value;
+  let formula;
+  try{ formula = new Function('t','return '+formulaText); } catch(e){ alert('Invalid formula!'); stop(); return; }
+  t=0;
+  scriptNode.onaudioprocess = function(e){
+    const out = e.outputBuffer.getChannelData(0);
+    let step = currentRate/audioCtx.sampleRate;
+    for(let i=0;i<out.length;i++){
+      try{ out[i]=(formula(Math.floor(t))&255)/128-1; }catch{ out[i]=0; }
+      t+=step;
+    }
+  };
+
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 2048;
+  dataArray = new Uint8Array(analyser.fftSize);
+
+  scriptNode.connect(analyser);
+  analyser.connect(gainNode);
+  gainNode.connect(audioCtx.destination);
+
+  drawScope();
+  paused=false;
+  document.getElementById('pauseBtn').textContent = '|| Pause';
+}
+function pauseAudio(){
+  if(!audioCtx) return;
+  if(!paused){ audioCtx.suspend(); paused=true; document.getElementById('pauseBtn').textContent='➪ Resume'; }
+  else{ audioCtx.resume(); paused=false; document.getElementById('pauseBtn').textContent='|| Pause'; }
+}
+function stop(){
+  if(animationId) cancelAnimationFrame(animationId);
+  if(scriptNode) scriptNode.disconnect();
+  if(analyser) analyser.disconnect();
+  if(gainNode) gainNode.disconnect();
+  if(audioCtx) audioCtx.close();
+  audioCtx=null; scriptNode=null; analyser=null; gainNode=null; t=0;
+  paused=false;
+  document.getElementById('pauseBtn').textContent='|| Pause';
+}
+
+// Draw Scope
+function drawScope(){
+  const canvas=document.getElementById('scope');
+  const ctx=canvas.getContext('2d');
+  function draw(){
+    animationId=requestAnimationFrame(draw);
+    if(!analyser) return;
+    analyser.getByteTimeDomainData(dataArray);
+    let sum=0;
+    for(let i=0;i<dataArray.length;i++) sum+=Math.abs(dataArray[i]-128);
+    let avg=sum/dataArray.length;
+    let grey=Math.min(60,(avg/128)*60);
+    document.body.style.backgroundColor=`rgb(${grey},${grey},${grey})`;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.lineWidth=.8791683692;
+    ctx.strokeStyle='#fff';
+    ctx.beginPath();
+    let sliceWidth=canvas.width/analyser.fftSize;
+    let x=0;
+    for(let i=0;i<analyser.fftSize;i++){
+      const v=dataArray[i]/128.0;
+      const y=v*canvas.height/2;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      x+=sliceWidth;
+    }
+    ctx.lineTo(canvas.width, canvas.height/2);
+    ctx.stroke();
+  }
+  draw();
+}
+
+// Extra Buttons
+function clearFormula(){ document.getElementById('formula').value=""; }
+function copyFormula(){
+  const f=document.getElementById('formula');
+  f.select(); document.execCommand('copy');
+  alert("Bytebeat copied!");
+}
+function toggleMute() {
+  if (!gainNode) return;
+  if (!muted) {
+    gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+    muted = true;
+    document.getElementById('muteBtn').textContent = "🔊 Unmute";
+  } else {
+    gainNode.gain.setValueAtTime(1, audioCtx.currentTime);
+    muted = false;
+    document.getElementById('muteBtn').textContent = "🔇 Mute";
+  }
+}
+
+// Upload & Download
+document.getElementById('fileUpload').addEventListener('change', function(event) {
+  const file = event.target.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const formulaText = e.target.result.trim();
+      document.getElementById('formula').value = formulaText;
+      stop(); start();
+    };
+    reader.readAsText(file);
+  }
+});
+document.getElementById('downloadBtn').addEventListener('click', function() {
+  const formulaText = document.getElementById('formula').value.trim();
+  if (!formulaText) { alert("No Bytebeat formula to save!"); return; }
+  const blob = new Blob([formulaText], { type: "text/plain" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "bytebeat.txt";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Confetti
+document.getElementById('confettiBtn').addEventListener('click',()=>{
+  confetti({particleCount:100,startVelocity:50,spread:120,gravity:0.5,origin:{x:0.5,y:0.5}});
+});
+
+// Keyboard
+document.addEventListener('keydown', e=>{
+  if(e.code==='Space'){ e.preventDefault(); if(audioCtx) stop(); else start(); }
+  if(e.code==='KeyP'){ e.preventDefault(); pauseAudio(); }
+  if(e.code==='ArrowLeft'){ e.preventDefault(); let val=parseInt(document.getElementById('rate').value); if(val>2){ document.getElementById('rate').value=val-1; updateRateLabel(); } }
+  if(e.code==='ArrowRight'){ e.preventDefault(); let val=parseInt(document.getElementById('rate').value); if(val<44){ document.getElementById('rate').value=val+1; updateRateLabel(); } }
+});
+updateRateLabel();
+</script>
+</body>
+</html>
